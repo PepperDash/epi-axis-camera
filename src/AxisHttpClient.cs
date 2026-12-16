@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
@@ -227,6 +228,24 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 
 			// the content must stay alive until the request has been sent, so it is disposed after Send returns
 			using (var content = new StringContent(json, Encoding.UTF8, "application/json"))
+			{
+				return Send(label, uri, () => client.PostAsync(uri, content));
+			}
+		}
+
+		/// <summary>
+		/// Sends a POST request with form fields. Only the field names are logged, the values may hold a login
+		/// </summary>
+		/// <param name="label">Names the request in the log</param>
+		/// <param name="path">For example /axis-cgi/externalipdeviceinfo/create.cgi</param>
+		/// <param name="fields">Form fields</param>
+		public AxisHttpResult PostForm(string label, string path, IEnumerable<KeyValuePair<string, string>> fields)
+		{
+			var uri = Connection.BuildUri(path);
+			var list = new List<KeyValuePair<string, string>>(fields);
+			log(string.Format("POST {0} fields {1}", uri, string.Join(", ", list.ConvertAll(f => f.Key))));
+
+			using (var content = new FormUrlEncodedContent(list))
 			{
 				return Send(label, uri, () => client.PostAsync(uri, content));
 			}

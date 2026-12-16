@@ -206,8 +206,8 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public void PrintStatus()
 		{
 			this.LogInformation(
-				"Status: online={online} selectedStream={stream} ({name}) selectedStream2={stream2} ({name2}) configurationId={id} lastError={code} {error} polling={polling}",
-				online, selectedStreams[0], StreamName(selectedStreams[0]), selectedStreams[1], StreamName(selectedStreams[1]),
+				"Status: online={online} decoderApi={api} selectedStream={stream} ({name}) selectedStream2={stream2} ({name2}) configurationId={id} lastError={code} {error} polling={polling}",
+				online, client.ApiInUse, selectedStreams[0], StreamName(selectedStreams[0]), selectedStreams[1], StreamName(selectedStreams[1]),
 				configurationId, lastErrorCode, lastError, pollTimer != null);
 
 			for (var pane = 0; pane < PaneCount; pane++)
@@ -574,7 +574,8 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 			pollFailureLogged = false;
 			this.LogDebug("Poll ok. configurationId={id}", result.ConfigurationId);
 
-			var newId = result.ConfigurationId ?? string.Empty;
+			// Decoder 2 does not always say what is playing. That is not a change
+			var newId = result.ConfigurationId ?? configurationId;
 
 			if (configurationId.Length > 0 && newId != configurationId && (selectedStreams[0] != 0 || selectedStreams[1] != 0))
 			{

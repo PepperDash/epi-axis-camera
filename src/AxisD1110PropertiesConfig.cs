@@ -65,6 +65,13 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public long PollTimeMs { get; set; }
 
 		/// <summary>
+		/// Which decoder API to use. "auto" (default) asks the decoder: Decoder 2 (AXIS OS 12.2 and later) first, then the original
+		/// decoder.cgi. "1" is decoder.cgi only, "2" is Decoder 2 only. Decoder 2 needs an administrator login
+		/// </summary>
+		[JsonProperty("decoderApi")]
+		public string DecoderApi { get; set; }
+
+		/// <summary>
 		/// Stream selected (first pane) when the decoder first comes online. 0 (default) leaves the decoder as it is
 		/// </summary>
 		[JsonProperty("defaultStream")]

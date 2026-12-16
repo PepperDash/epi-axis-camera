@@ -148,14 +148,18 @@ VAPIX answers a PTZ command with `204 No Content` when it worked. A failed comma
 
 ## What you can control
 
-The D1110 Decoder API has one job: it tells the decoder which streams to decode and where to draw them. The plugin uses it to show one stream full screen, or two side by side, like a quad multiviewer following two touch panel video windows.
+Axis has two decoder APIs and a decoder has one or the other. AXIS OS 12.2 and later has Decoder 2 (`/axis-cgi/decoder/*.cgi`), older firmware has `/axis-cgi/decoder.cgi`. The plugin asks the decoder and uses the one it finds. `PrintStatus` shows which as `decoderApi`, and the `decoderApi` property can fix it to `1` or `2`.
+
+With Decoder 2 the camera logins are stored on the decoder (External IP Device Information API), so the decoder login must be an administrator. The plugin stores each camera the first time it is shown: a login named `pepperdash-<camera address>`, a media source numbered 500 or up with the description `PepperDash`, and it uses sequences 23 and 24. It finds its own media sources again after a restart and does not change anybody else's. Do not use sequences 23 and 24 for anything else.
+
+The decoder API has one job: it tells the decoder which streams to decode and where to draw them. The plugin uses it to show one stream full screen, or two side by side, like a quad multiviewer following two touch panel video windows.
 
 | You want to | How | Notes |
 |---|---|---|
 | Show a camera | Send the stream number (1 to 64) to the SelectStream analog join, or call `SelectStream` | The decoder connects to the camera and replaces what it was showing |
 | Show two cameras side by side | Send the second stream number to the SelectStream2 analog join, or call `SelectStream2` | See [Side by side](#side-by-side). 0 on SelectStream2 goes back to the first stream full screen |
 | Show a camera by name | `SelectStreamByName` (DEVJSON) | First pane |
-| Blank the output | Pulse the Clear digital join, send 0 to both select joins, or call `Clear` | Clear empties both panes. Sends an empty view configuration. Not yet confirmed on a real D1110 that this blanks the HDMI output |
+| Blank the output | Pulse the Clear digital join, send 0 to both select joins, or call `Clear` | Clear empties both panes. Sends an empty view configuration, or `stopSequence` on Decoder 2. Not yet confirmed on a real D1110 that this blanks the HDMI output |
 | Start on a stream | `defaultStream` in the config | First pane. Applied once, the first time the decoder comes online. 0 leaves the decoder as it is |
 | Check it is reachable | Online feedback, `Poll`, the Refresh digital join | A `getViewConfiguration` request every `pollTimeMs` |
 | Probe the decoder | `SendRequest` (DEVJSON) with any Decoder API method | For example `getCapabilities`. The answer is logged |
@@ -236,7 +240,8 @@ If a stream's URL changes while it is selected in either pane, the plugin sends 
 |---|---|---|
 | `host` | required | Decoder IP or hostname |
 | `port`, `useHttps`, `ignoreCertificateErrors`, `authMode`, `requestTimeoutMs` | | As for the camera |
-| `username`, `password` | | Decoder login, Operator role or higher |
+| `username`, `password` | | Decoder login. Administrator for Decoder 2 (AXIS OS 12.2 and later), Operator or higher for older firmware |
+| `decoderApi` | `auto` | `auto` asks the decoder. `1` is `decoder.cgi` only, `2` is Decoder 2 only |
 | `pollTimeMs` | 30000 | Poll with `getViewConfiguration`. A negative value polls once at startup only |
 | `defaultStream` | 0 | Stream selected (first pane) the first time the decoder comes online. 0 leaves the decoder as it is |
 | `streamSource` | `config` | `config` or `bridge`, for streams that have no `cameraKey` |
@@ -420,8 +425,11 @@ Version 3 is a rewrite and is not compatible with the 1.0.0-rc releases of this 
 ## Not yet verified on hardware
 
 * Which VAPIX PTZ commands the M5526-E accepts (iris and auto iris in particular), and whether saving presets works through `ptzconfig.cgi` on its firmware.
-* That the D1110 and the cameras accept the Decoder API in the way described here.
-* Digest versus Basic authentication on the firmware in use.
+* That the D1110 and the cameras accept the Decoder API in the way described here. Confirmed for Decoder 2 on D1110s with AXIS OS 12.11.77 and 13.0.123: `decoder.cgi` answers 404, and storing a login, showing a stream and switching work over HTTPS with Basic login. The original Decoder API is not confirmed.
+* That `stopSequence` (Decoder 2) blanks the HDMI output, and that it is accepted when nothing is playing.
+* Whether switching between two sequences shows a black gap.
+* Digest authentication. A 4-Series processor in FIPS mode refuses MD5 Digest, so use `useHttps` with `authMode` `basic`, and allow Basic over HTTPS on the Axis device.
+* A D1110 without a display on its HDMI output refuses to play (`1100 playSequence: Internal error`).
 * That blanking a decoder (stream 0, an empty view configuration) clears the HDMI output. Privacy relies on this for the D1110 path.
 * How long a switch takes and whether the HDMI signal drops while it happens.
 

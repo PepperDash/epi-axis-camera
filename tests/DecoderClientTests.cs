@@ -20,6 +20,7 @@ public class DecoderClientTests
 		Username = "root",
 		Password = "pass",
 		AuthMode = authMode,
+		DecoderApi = "1",
 		RequestTimeoutMs = 3000
 	};
 
@@ -123,7 +124,7 @@ public class DecoderClientTests
 			unusedPort = probe.Port;
 		}
 
-		var config = new AxisD1110Config { Host = "127.0.0.1", Port = unusedPort, RequestTimeoutMs = 1000 };
+		var config = new AxisD1110Config { Host = "127.0.0.1", Port = unusedPort, RequestTimeoutMs = 1000, DecoderApi = "1" };
 		using var client = new AxisD1110DecoderClient(config, "d1110-1");
 
 		var result = client.GetViewConfiguration();
@@ -184,7 +185,7 @@ public class DecoderClientTests
 		}
 
 		var lines = new List<string>();
-		var config = new AxisD1110Config { Host = "127.0.0.1", Port = unusedPort, RequestTimeoutMs = 1000 };
+		var config = new AxisD1110Config { Host = "127.0.0.1", Port = unusedPort, RequestTimeoutMs = 1000, DecoderApi = "1" };
 		using var client = new AxisD1110DecoderClient(config, "d1110-1", lines.Add);
 
 		client.GetViewConfiguration();

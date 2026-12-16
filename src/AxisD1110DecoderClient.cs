@@ -32,15 +32,24 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 	}
 
 	/// <summary>
-	/// Minimal client for the Axis VAPIX Decoder API (POST /axis-cgi/decoder.cgi)
+	/// Client for Axis video decoders. Uses the Decoder 2 API when the decoder has it (see <see cref="AxisDecoder2Client"/>),
+	/// otherwise the original Decoder API (POST /axis-cgi/decoder.cgi)
 	/// </summary>
 	public class AxisD1110DecoderClient : IDisposable
 	{
 		private const string ApiVersion = "1.0";
 		private const string DecoderPath = "/axis-cgi/decoder.cgi";
+		private const int NotFound = 404;
 
 		private readonly AxisHttpClient http;
 		private readonly string context;
+		private readonly AxisDecoder2Client decoder2;
+		private readonly int configuredApi;
+
+		/// <summary>
+		/// The decoder API in use: 1 (decoder.cgi), 2 (Decoder 2) or 0 while the decoder has not been asked or has not answered
+		/// </summary>
+		public int ApiInUse { get; private set; }
 
 		/// <summary>
 		/// Constructor
@@ -52,6 +61,10 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		{
 			this.context = context;
 			http = new AxisHttpClient(config.ToConnection(), log);
+			decoder2 = new AxisDecoder2Client(http, context);
+
+			configuredApi = config.DecoderApi == "1" ? 1 : config.DecoderApi == "2" ? 2 : 0;
+			ApiInUse = configuredApi;
 		}
 
 		/// <summary>
@@ -59,7 +72,44 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// </summary>
 		public AxisD1110Result GetViewConfiguration()
 		{
-			return Send("getViewConfiguration", null);
+			return UseApi(() => decoder2.Poll(), () => SendDecoder1("getViewConfiguration", null));
+		}
+
+		// A 404 means the decoder does not have that API. Anything else (no answer, wrong login) says nothing about which one it has,
+		// so the choice stays open. The choice is also dropped on a later 404, for a decoder whose firmware was changed
+		private AxisD1110Result UseApi(Func<AxisD1110Result> useDecoder2, Func<AxisD1110Result> useDecoder1)
+		{
+			if (configuredApi == 2 || ApiInUse == 2)
+			{
+				var current = useDecoder2();
+				if (configuredApi == 2 || current.ErrorCode != NotFound) return current;
+			}
+			else if (configuredApi == 1 || ApiInUse == 1)
+			{
+				var current = useDecoder1();
+				if (configuredApi == 1 || current.ErrorCode != NotFound) return current;
+			}
+
+			ApiInUse = 0;
+
+			var probe = decoder2.Probe();
+			if (probe.Success)
+			{
+				ApiInUse = 2;
+				return useDecoder2();
+			}
+
+			if (probe.ErrorCode != NotFound) return probe;
+
+			var result = useDecoder1();
+			if (result.ErrorCode == NotFound)
+			{
+				result.ErrorMessage = "The decoder has neither decoder API (HTTP 404 on both)";
+				return result;
+			}
+
+			if (result.ErrorCode != -1 && result.ErrorCode != 401) ApiInUse = 1;
+			return result;
 		}
 
 		/// <summary>
@@ -68,7 +118,7 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// <param name="stream">Stream to show, or null to blank</param>
 		public AxisD1110Result SetViewConfiguration(AxisD1110StreamConfig stream)
 		{
-			return Send("setViewConfiguration", BuildViewConfiguration(stream));
+			return SetViewConfiguration(stream == null ? new AxisD1110StreamConfig[0] : new[] { stream });
 		}
 
 		/// <summary>
@@ -77,7 +127,9 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// <param name="streams">Streams to show, in pane order. Null entries are left out</param>
 		public AxisD1110Result SetViewConfiguration(IList<AxisD1110StreamConfig> streams)
 		{
-			return Send("setViewConfiguration", BuildViewConfiguration(streams));
+			// built first, so too many streams is reported the same way whichever API is used
+			var parameters = BuildViewConfiguration(streams);
+			return UseApi(() => decoder2.Show(streams), () => SendDecoder1("setViewConfiguration", parameters));
 		}
 
 		/// <summary>
@@ -172,6 +224,11 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// <param name="method">Decoder API method name, for example getCapabilities</param>
 		/// <param name="parameters">The params object, or null for methods that take none</param>
 		public AxisD1110Result Send(string method, JObject parameters)
+		{
+			return UseApi(() => decoder2.SendRaw(method, parameters), () => SendDecoder1(method, parameters));
+		}
+
+		private AxisD1110Result SendDecoder1(string method, JObject parameters)
 		{
 			var request = new JObject
 			{
