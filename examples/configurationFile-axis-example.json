@@ -39,6 +39,8 @@
         "type": "axisCamera",
         "group": "camera",
         "properties": {
+          "previewVideoCodec": "h264",
+          "previewAudio": false,
           "host": "192.168.10.241",
           "username": "admin",
           "password": "REPLACE",

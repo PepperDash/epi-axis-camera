@@ -156,8 +156,17 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// <param name="resolution">For example 1920x1080</param>
 		public AxisStreamUrl WithResolution(string resolution)
 		{
-			if (string.IsNullOrWhiteSpace(resolution)) return this;
+			return string.IsNullOrWhiteSpace(resolution) ? this : WithParameter(ResolutionKey, resolution.Trim());
+		}
 
+		/// <summary>
+		/// Returns a copy with a query parameter set. The first parameter of that name (any case) is replaced,
+		/// further ones are dropped and all other parameters are kept. Added at the end when there is none
+		/// </summary>
+		/// <param name="name">Parameter name, for example videocodec</param>
+		/// <param name="value">Value, already safe to put in a URL</param>
+		public AxisStreamUrl WithParameter(string name, string value)
+		{
 			var parts = new List<string>();
 			var replaced = false;
 
@@ -166,9 +175,9 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 				var equals = part.IndexOf('=');
 				var key = equals < 0 ? part : part.Substring(0, equals);
 
-				if (string.Equals(key, ResolutionKey, StringComparison.OrdinalIgnoreCase))
+				if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
 				{
-					if (!replaced) parts.Add(ResolutionKey + "=" + resolution.Trim());
+					if (!replaced) parts.Add(name + "=" + value);
 					replaced = true;
 					continue;
 				}
@@ -176,7 +185,7 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 				parts.Add(part);
 			}
 
-			if (!replaced) parts.Add(ResolutionKey + "=" + resolution.Trim());
+			if (!replaced) parts.Add(name + "=" + value);
 
 			return new AxisStreamUrl
 			{
@@ -273,6 +282,30 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 			return AxisStreamUrl.TryParse(PreviewUrl(host, path, resolution, hidden), out url)
 				? url.ToUrlWithLogin(username, password)
 				: string.Empty;
+		}
+
+		/// <summary>
+		/// The preview URL of a configured camera: previewResolution (800x450 when not set), the preview query
+		/// options, and the camera login when previewUrlIncludesCredentials is set. Empty while privacy hides the
+		/// camera's video. Decoder streams are not built here, so none of this reaches a decoder
+		/// </summary>
+		/// <param name="config">Camera configuration</param>
+		/// <param name="options">The camera's preview query options</param>
+		/// <param name="host">Camera address in use</param>
+		/// <param name="path">Stream path</param>
+		/// <param name="hidden">True while privacy hides the camera's video</param>
+		/// <param name="username">Camera login in use</param>
+		/// <param name="password">Camera password in use</param>
+		public static string PreviewUrl(AxisCameraConfig config, AxisPreviewOptions options, string host, string path, bool hidden, string username, string password)
+		{
+			var resolution = string.IsNullOrWhiteSpace(config.PreviewResolution) ? "800x450" : config.PreviewResolution;
+
+			AxisStreamUrl url;
+			if (!AxisStreamUrl.TryParse(PreviewUrl(host, path, resolution, hidden), out url)) return string.Empty;
+
+			url = options.ApplyTo(url);
+
+			return config.PreviewUrlIncludesCredentials ? url.ToUrlWithLogin(username, password) : url.ToUrl();
 		}
 
 		/// <summary>

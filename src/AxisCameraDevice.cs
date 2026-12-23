@@ -63,6 +63,7 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		private const int PresetStoredPulseMs = 1000;
 
 		private readonly AxisCameraConfig config;
+		private readonly AxisPreviewOptions previewOptions;
 		private readonly GenericQueue commandQueue;
 		private readonly object clientLock = new object();
 
@@ -139,19 +140,12 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public event EventHandler PrivacyChanged;
 
 		/// <summary>
-		/// The preview URL: rtsp://host + streamPath at previewResolution, with the camera login when
-		/// previewUrlIncludesCredentials is set. Empty while privacy hides the camera's video
+		/// The preview URL: rtsp://host + streamPath at previewResolution, with the preview query options, and with
+		/// the camera login when previewUrlIncludesCredentials is set. Empty while privacy hides the camera's video
 		/// </summary>
 		public string PreviewUrl
 		{
-			get
-			{
-				var resolution = string.IsNullOrWhiteSpace(config.PreviewResolution) ? "800x450" : config.PreviewResolution;
-
-				return config.PreviewUrlIncludesCredentials
-					? AxisPrivacy.PreviewUrl(Host, StreamPath, resolution, PrivacyHidesVideo, Username, Password)
-					: AxisPrivacy.PreviewUrl(Host, StreamPath, resolution, PrivacyHidesVideo);
-			}
+			get { return AxisPrivacy.PreviewUrl(config, previewOptions, Host, StreamPath, PrivacyHidesVideo, Username, Password); }
 		}
 
 		/// <summary>
@@ -206,6 +200,12 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 			: base(key, name)
 		{
 			this.config = config;
+
+			previewOptions = AxisPreviewOptions.From(config);
+			foreach (var warning in previewOptions.Warnings)
+			{
+				this.LogWarning("Camera {camera}: {warning}", key, warning);
+			}
 
 			panSpeed = Speed(config.PanSpeed, 50);
 			tiltSpeed = Speed(config.TiltSpeed, 50);

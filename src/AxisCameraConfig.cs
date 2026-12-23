@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using PepperDash.Essentials.Core;
 
 namespace PepperDash.Essentials.Plugins.Camera.Axis
@@ -143,6 +144,36 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		/// </summary>
 		[JsonProperty("previewResolution")]
 		public string PreviewResolution { get; set; }
+
+		/// <summary>
+		/// h264, h265 or mjpeg. Adds videocodec= to the preview URL (mjpeg is sent as jpeg, the name Axis uses). Not set adds nothing. Decoder streams are not affected
+		/// </summary>
+		[JsonProperty("previewVideoCodec")]
+		public JToken PreviewVideoCodec { get; set; }
+
+		/// <summary>
+		/// true or false. Adds audio=1 or audio=0 to the preview URL. Not set adds nothing. Decoder streams are not affected
+		/// </summary>
+		[JsonProperty("previewAudio")]
+		public JToken PreviewAudio { get; set; }
+
+		/// <summary>
+		/// A whole number above 0. Adds fps= to the preview URL. Not set adds nothing. Decoder streams are not affected
+		/// </summary>
+		[JsonProperty("previewFps")]
+		public JToken PreviewFps { get; set; }
+
+		/// <summary>
+		/// Name of a stream profile saved in the camera. Adds streamprofile= to the preview URL. Not set adds nothing. Decoder streams are not affected
+		/// </summary>
+		[JsonProperty("previewStreamProfile")]
+		public JToken PreviewStreamProfile { get; set; }
+
+		/// <summary>
+		/// A whole number above 0. Adds camera= (the video channel) to the preview URL. Not set adds nothing. Decoder streams are not affected
+		/// </summary>
+		[JsonProperty("previewCameraChannel")]
+		public JToken PreviewCameraChannel { get; set; }
 
 		/// <summary>
 		/// When true, the preview URL sent to SIMPL carries the camera login:

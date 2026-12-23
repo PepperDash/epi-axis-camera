@@ -139,9 +139,41 @@ VAPIX answers a PTZ command with `204 No Content` when it worked. A failed comma
 | `streamPath` | `/axis-media/media.amp` | Path of the camera's main stream. Used for the preview URL sent to SIMPL and by decoder streams that name this camera |
 | `previewResolution` | `800x450` | Resolution in the preview URL sent to SIMPL. Decoders ask for their own resolution, so this only sets what touch panel previews pull |
 | `previewUrlIncludesCredentials` | false | Put the camera login in the preview URL: `rtsp://user:password@host/...`, percent encoded. The password then reaches SIMPL and the touch panels in plain text, so prefer a viewer account where one can be used |
+| `previewVideoCodec` | | `h264`, `h265` or `mjpeg`. See [Preview URL options](#preview-url-options) |
+| `previewAudio` | | `true` or `false` |
+| `previewFps` | | Frame rate, above 0 |
+| `previewStreamProfile` | | Name of a stream profile saved in the camera |
+| `previewCameraChannel` | | Video channel, above 0 |
 | `privacyClearsStream` | true | When privacy is on for this camera, clear its preview URL and blank the decoders showing it. `false` makes privacy only a reported state |
 | `joinLayout` | `contiguous` | `indexed`: see [Indexed layout](#indexed-layout-many-cameras-on-one-eisc) |
 | `cameraIndex` | | Which camera this is (1 or higher) with the indexed layout |
+
+### Preview URL options
+
+Each of these adds one query parameter to the preview URL. A property that is not set adds nothing.
+
+| Property | Adds |
+|---|---|
+| `previewVideoCodec` | `videocodec=h264`, `videocodec=h265`, or `videocodec=jpeg` for `mjpeg` (Axis calls Motion JPEG `jpeg`) |
+| `previewAudio` | `audio=1` or `audio=0` |
+| `previewFps` | `fps=<value>` |
+| `previewStreamProfile` | `streamprofile=<name>`, percent encoded |
+| `previewCameraChannel` | `camera=<value>` |
+
+```json
+"previewUrlIncludesCredentials": true,
+"previewVideoCodec": "h264",
+"previewAudio": false
+```
+
+```
+rtsp://<user>:<password>@192.168.10.250/axis-media/media.amp?resolution=800x450&videocodec=h264&audio=0
+```
+
+* If `streamPath` already has one of these parameters, the property replaces it. Other parameters are kept.
+* A value that is not valid logs a warning naming the camera and property, and the URL is built without it.
+* Decoder streams that name the camera with `cameraKey` are not affected, so `previewAudio: false` does not mute a decoder. A preview URL that SIMPL passes to a `streamSource: bridge` decoder does carry these parameters, so use `cameraKey` for such decoders.
+* The login is percent encoded (`@` is `%40`, `:` is `%3A`, a space is `%20`). Whether a given touch panel decodes this has to be checked on the panel.
 
 ---
 
@@ -310,7 +342,7 @@ Joins are offsets from `joinStart` (so the analog join of `cam-right` above that
 | 1 to 4 | Serial | From SIMPL | Address, port, username, password. Used when `connectionSource` is `bridge` |
 | 5 | Serial | To SIMPL | Camera name (the device name) |
 | 6 | Serial | To SIMPL | Last error |
-| 7 | Serial | To SIMPL | Preview URL: `rtsp://<host><streamPath>?resolution=<previewResolution>`, with `<user>:<password>@` before the host when `previewUrlIncludesCredentials` is true. Empty until the camera has an address |
+| 7 | Serial | To SIMPL | Preview URL: `rtsp://<host><streamPath>?resolution=<previewResolution>` plus any [preview URL options](#preview-url-options), with `<user>:<password>@` before the host when `previewUrlIncludesCredentials` is true. Empty until the camera has an address |
 
 ### Indexed layout: many cameras on one EISC
 
