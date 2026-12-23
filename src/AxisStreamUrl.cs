@@ -134,6 +134,22 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		}
 
 		/// <summary>
+		/// The URL with the login in it, percent encoded so that characters such as @, : and / survive.
+		/// Without a user name this is the same as <see cref="ToUrl"/>
+		/// </summary>
+		/// <param name="username">Login name</param>
+		/// <param name="password">Password. Empty leaves only the user name</param>
+		public string ToUrlWithLogin(string username, string password)
+		{
+			if (string.IsNullOrEmpty(username)) return ToUrl();
+
+			var login = Uri.EscapeDataString(username);
+			if (!string.IsNullOrEmpty(password)) login += ":" + Uri.EscapeDataString(password);
+
+			return Scheme + "://" + login + "@" + HostPort + Path + (Query.Length > 0 ? "?" + Query : string.Empty);
+		}
+
+		/// <summary>
 		/// Returns a copy with the resolution query parameter set. Replaces the value if the URL already has
 		/// one, otherwise adds it. An empty resolution returns this URL unchanged.
 		/// </summary>
@@ -240,6 +256,23 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public static string PreviewUrl(string host, string path, string resolution, bool hidden)
 		{
 			return hidden ? string.Empty : AxisStreamUrl.ForCamera(host, path, resolution);
+		}
+
+		/// <summary>
+		/// The preview URL with the camera login in it: empty while the camera's video is hidden by privacy
+		/// </summary>
+		/// <param name="host">Camera address</param>
+		/// <param name="path">Stream path</param>
+		/// <param name="resolution">Preview resolution</param>
+		/// <param name="hidden">True while privacy hides the camera's video</param>
+		/// <param name="username">Camera login name. Empty leaves the login out</param>
+		/// <param name="password">Camera password</param>
+		public static string PreviewUrl(string host, string path, string resolution, bool hidden, string username, string password)
+		{
+			AxisStreamUrl url;
+			return AxisStreamUrl.TryParse(PreviewUrl(host, path, resolution, hidden), out url)
+				? url.ToUrlWithLogin(username, password)
+				: string.Empty;
 		}
 
 		/// <summary>

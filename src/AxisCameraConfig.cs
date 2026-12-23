@@ -145,6 +145,14 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public string PreviewResolution { get; set; }
 
 		/// <summary>
+		/// When true, the preview URL sent to SIMPL carries the camera login:
+		/// rtsp://user:password@host/path, with the user name and password percent encoded. Default false.
+		/// The password then reaches SIMPL and the touch panels in plain text
+		/// </summary>
+		[JsonProperty("previewUrlIncludesCredentials")]
+		public bool PreviewUrlIncludesCredentials { get; set; }
+
+		/// <summary>
 		/// When true (default), turning privacy on for this camera hides its video everywhere: the preview URL sent to SIMPL
 		/// is cleared and every decoder that is showing this camera is blanked, and both come back when privacy ends.
 		/// The camera moving to its privacy preset is done by whatever sends the preset recall, as before.

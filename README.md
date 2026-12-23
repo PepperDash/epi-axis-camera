@@ -138,6 +138,7 @@ VAPIX answers a PTZ command with `204 No Content` when it worked. A failed comma
 | `connectionSource` | `config` | `bridge`: the address, port and login come from SIMPL on serial joins, and the properties above are the fallback for any that are empty |
 | `streamPath` | `/axis-media/media.amp` | Path of the camera's main stream. Used for the preview URL sent to SIMPL and by decoder streams that name this camera |
 | `previewResolution` | `800x450` | Resolution in the preview URL sent to SIMPL. Decoders ask for their own resolution, so this only sets what touch panel previews pull |
+| `previewUrlIncludesCredentials` | false | Put the camera login in the preview URL: `rtsp://user:password@host/...`, percent encoded. The password then reaches SIMPL and the touch panels in plain text, so prefer a viewer account where one can be used |
 | `privacyClearsStream` | true | When privacy is on for this camera, clear its preview URL and blank the decoders showing it. `false` makes privacy only a reported state |
 | `joinLayout` | `contiguous` | `indexed`: see [Indexed layout](#indexed-layout-many-cameras-on-one-eisc) |
 | `cameraIndex` | | Which camera this is (1 or higher) with the indexed layout |
@@ -309,7 +310,7 @@ Joins are offsets from `joinStart` (so the analog join of `cam-right` above that
 | 1 to 4 | Serial | From SIMPL | Address, port, username, password. Used when `connectionSource` is `bridge` |
 | 5 | Serial | To SIMPL | Camera name (the device name) |
 | 6 | Serial | To SIMPL | Last error |
-| 7 | Serial | To SIMPL | Preview URL: `rtsp://<host><streamPath>?resolution=<previewResolution>`, empty until the camera has an address |
+| 7 | Serial | To SIMPL | Preview URL: `rtsp://<host><streamPath>?resolution=<previewResolution>`, with `<user>:<password>@` before the host when `previewUrlIncludesCredentials` is true. Empty until the camera has an address |
 
 ### Indexed layout: many cameras on one EISC
 
@@ -324,7 +325,7 @@ Camera 3, for example: tilt up is digital 61, preset 1 recall is digital 77, the
 
 The layout is regular: every camera's block is exactly 30 digital joins after the previous one. A SIMPL program has to wire camera `n` to those joins. If a program was laid out some other way (for example blocks that shift partway down the list), it has to be rewired to this one: cameras whose blocks are not where the plugin expects them would control the wrong joins.
 
-**Where the camera data lives.** Configure each camera once, in Essentials: address, login and name. SIMPL is sent only what it needs, the camera name and the preview URL. That removes the camera list (and the camera URLs and logins) from the SIMPL configuration files. `"connectionSource": "bridge"` still exists for systems that would rather keep the address and login in SIMPL, and is not needed for this layout.
+**Where the camera data lives.** Configure each camera once, in Essentials: address, login and name. SIMPL is sent only what it needs, the camera name and the preview URL. That removes the camera list (and the camera URLs and logins) from the SIMPL configuration files. With `previewUrlIncludesCredentials` the login still reaches SIMPL, inside the preview URL. `"connectionSource": "bridge"` still exists for systems that would rather keep the address and login in SIMPL, and is not needed for this layout.
 
 ## axisD1110 joins
 

@@ -139,14 +139,18 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public event EventHandler PrivacyChanged;
 
 		/// <summary>
-		/// The preview URL: rtsp://host + streamPath at previewResolution. Empty while privacy hides the camera's video
+		/// The preview URL: rtsp://host + streamPath at previewResolution, with the camera login when
+		/// previewUrlIncludesCredentials is set. Empty while privacy hides the camera's video
 		/// </summary>
 		public string PreviewUrl
 		{
 			get
 			{
-				return AxisPrivacy.PreviewUrl(Host, StreamPath,
-					string.IsNullOrWhiteSpace(config.PreviewResolution) ? "800x450" : config.PreviewResolution, PrivacyHidesVideo);
+				var resolution = string.IsNullOrWhiteSpace(config.PreviewResolution) ? "800x450" : config.PreviewResolution;
+
+				return config.PreviewUrlIncludesCredentials
+					? AxisPrivacy.PreviewUrl(Host, StreamPath, resolution, PrivacyHidesVideo, Username, Password)
+					: AxisPrivacy.PreviewUrl(Host, StreamPath, resolution, PrivacyHidesVideo);
 			}
 		}
 
@@ -846,7 +850,7 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 				"Status: host={host}:{port} login={login} online={online} autoFocus={af} autoIris={ai} privacy={privacy} lastError={error} previewUrl={url}",
 				connection.IsUsable ? connection.Host : "(none)", connection.EffectivePort,
 				string.IsNullOrEmpty(connection.Username) ? "(none)" : connection.Username,
-				online, autoFocus, autoIris, privacyOn, lastError, PreviewUrl);
+				online, autoFocus, autoIris, privacyOn, lastError, AxisHttpClient.MaskUrl(PreviewUrl));
 		}
 
 		/// <summary>

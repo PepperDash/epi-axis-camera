@@ -125,7 +125,7 @@ namespace PepperDash.Essentials.Plugins.Camera.Axis
 		public JoinDataComplete LastError = Serial(6, "Last error from the camera", eJoinCapabilities.ToSIMPL);
 
 		[JoinName("PreviewUrl")]
-		public JoinDataComplete PreviewUrl = Serial(7, "RTSP URL for previews: rtsp://host + streamPath at previewResolution", eJoinCapabilities.ToSIMPL);
+		public JoinDataComplete PreviewUrl = Serial(7, "RTSP URL for previews: rtsp://host + streamPath at previewResolution, with the login when previewUrlIncludesCredentials is set", eJoinCapabilities.ToSIMPL);
 
 		#endregion
 
